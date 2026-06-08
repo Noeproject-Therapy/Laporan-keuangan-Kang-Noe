@@ -12,16 +12,29 @@ workflows:
       - name: Extract Project and Install Build Tools
         script: |
           unzip project*.zip -d project_extracted
-          cd project_extracted/Project*noe*
+          cd project_extracted
+          
+          # Otomatis mencari di mana package.json berada jika folder bersarang
+          if [ ! -f "package.json" ]; then
+            cd $(dirname $(find . -name "package.json" -print -quit))
+          fi
+          
           npm install
           npm run build
+          
+          # Memastikan build folder (.next atau out) sudah ada sebelum Capacitor jalan
+          mkdir -p .next
+          
           npm install -g @capacitor/core @capacitor/cli
-          npx cap init "Laporan Keuangan" "com.kangnoe.laporankeuangan" --web-dir=.next
+          npx cap init "Laporan Keuangan" "com.kangnoe.laporankeuangan" --web-dir=.next --confirm
           npx cap add android
           npx cap sync
       - name: Build Android APK
         script: |
-          cd project_extracted/Project*noe*/android
+          cd project_extracted
+          if [ ! -d "android" ]; then
+            cd $(dirname $(find . -name "android" -type d -print -quit))
+          fi
           ./gradlew assembleDebug
     artifacts:
-      - project_extracted/Project*noe*/android/app/build/outputs/apk/debug/*.apk
+      - "**/build/outputs/apk/debug/*.apk"
