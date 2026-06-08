@@ -1,0 +1,27 @@
+workflows:
+  web-to-apk-workflow:
+    name: Build NextJS Web to APK
+    max_build_duration: 60
+    instance_type: mac_mini_m1
+    environment:
+      node: latest
+    triggering:
+      events:
+        - push
+    scripts:
+      - name: Extract Project and Install Build Tools
+        script: |
+          unzip project*.zip -d project_extracted
+          cd project_extracted/Project*noe*
+          npm install
+          npm run build
+          npm install -g @capacitor/core @capacitor/cli
+          npx cap init "Laporan Keuangan" "com.kangnoe.laporankeuangan" --web-dir=.next
+          npx cap add android
+          npx cap sync
+      - name: Build Android APK
+        script: |
+          cd project_extracted/Project*noe*/android
+          ./gradlew assembleDebug
+    artifacts:
+      - project_extracted/Project*noe*/android/app/build/outputs/apk/debug/*.apk
